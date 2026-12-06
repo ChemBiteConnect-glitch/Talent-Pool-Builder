@@ -1,4 +1,4 @@
--- Smile Talent Pool Builder: Supabase schema
+-- Talent Pool: Supabase schema
 -- Documents are stored as JSONB (the app's own record shape) with generated columns for querying.
 -- OPEN ACCESS: there is no sign-in. Anyone with the page address (and the public publishable key)
 -- can read, change and delete every record. Do not store real candidate data unless that is acceptable.
