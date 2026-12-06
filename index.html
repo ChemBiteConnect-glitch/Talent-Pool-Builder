@@ -299,7 +299,7 @@ function merge(keep,drop){['email','phone','url','location','company','designati
   keep.apps=Object.assign({},drop.apps||{},keep.apps||{});keep.log=[...(keep.log||[]),...(drop.log||[])].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,60);
   logTo(keep,`Merged duplicate profile (${drop.source||'second record'})`);put('cands',keep);del('cands',drop.id)}
 
-/* ---------- JD and resume analysis (rules; Claude refines when available) ---------- */
+/* ---------- JD and resume analysis (rules; AI refines when available) ---------- */
 function analyseJD(jd){
   const lines=String(jd||'').split(/\n+/);let pref=false;const m=new Set(),p=new Set();
   for(const ln of lines){const l=ln.toLowerCase();
@@ -333,8 +333,14 @@ function parseResume(text,fileDate){
   const notice=(t.match(/notice period[:\s-]*(\d+\s*(?:days|months?))/i)||[,''])[1];
   return {name,email,phone:ph.trim(),url,exp,designation:designation.slice(0,80),company:company.slice(0,60),location:loc,skills:findSkills(t),availability:avail,notice,summary:lines.slice(0,60).find(l=>l.length>80&&l.length<400)||'',raw:t.slice(0,15000),resumeDate:fileDate||today()};
 }
-async function aiJSON(prompt){if(!ai)throw new Error('Claude is not available here');return ai.json(prompt,{modelTier:'quick'})}
-async function aiText(prompt){if(!ai)throw new Error('Claude is not available here');const r=await ai(prompt,{modelTier:'quick'});return r.text}
+/* AI goes through the Supabase "ai" function, which holds the OpenRouter key. The key is never in this page. */
+async function callAI(prompt,json){const r=await fetch(SB_URL+'/functions/v1/ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({prompt,json:!!json})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('AI request failed ('+r.status+')'));return d.text||''}
+function parseAIJSON(t){t=String(t).replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');try{return JSON.parse(t)}catch(e){const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>=0&&b>a)return JSON.parse(t.slice(a,b+1));throw new Error('AI returned an unreadable answer, try again')}}
+function makeAI(){const f=async p=>({text:await callAI(p,false)});f.json=async p=>parseAIJSON(await callAI(p,true));return f}
+async function aiJSON(prompt){if(!ai)throw new Error('AI is not available here');return ai.json(prompt)}
+async function aiText(prompt){if(!ai)throw new Error('AI is not available here');const r=await ai(prompt);return r.text}
+
 
 /* ---------- file reading (libraries load on first use) ---------- */
 const loaded={};
@@ -416,7 +422,7 @@ function vRoles(){const R=roles(),r=ui.eRole==='new'?{id:'',title:'',dept:'',sta
   <div class="row" style="align-items:end"><div style="flex:1"><label for="r-emin">Experience from (yrs)</label><input type="number" min="0" id="r-emin" name="expMin" value="${v('expMin')}"></div><div style="flex:1"><label for="r-emax">to (yrs)</label><input type="number" min="0" id="r-emax" name="expMax" value="${v('expMax')}"></div></div>
   <div class="row" style="align-items:end"><div style="flex:1"><label for="r-status">Status</label><select id="r-status" name="status">${['Open','On hold','Closed'].map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></div><label class="row" style="flex:1;min-height:42px;font-weight:600"><input type="checkbox" name="recurring" ${r.recurring?'checked':''} style="width:20px;height:20px"> Recurring role</label></div>
   <div class="w"><div class="row"><label for="r-jd" style="margin:0">Job description</label><span class="sp"></span><label class="btn s" style="margin:0">Upload JD file<input type="file" accept=".pdf,.docx,.txt" id="jdfile" hidden></label></div><textarea id="r-jd" name="jd" style="min-height:170px;margin-top:6px" placeholder="Paste the JD or upload a file">${v('jd')}</textarea>
-  <div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="analyse">Analyse JD</button>${ai?`<button type="button" class="btn ai" data-act="analyseai" ${ui.busy.jd?'disabled':''}>${ui.busy.jd?'Claude is reading the JD…':'Analyse with Claude'}</button>`:''}<span class="sm mut">Fills the skills, experience, qualifications and keywords below. Review before saving.</span></div></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="analyse">Analyse JD</button>${ai?`<button type="button" class="btn ai" data-act="analyseai" ${ui.busy.jd?'disabled':''}>${ui.busy.jd?'AI is reading the JD…':'Analyse with AI'}</button>`:''}<span class="sm mut">Fills the skills, experience, qualifications and keywords below. Review before saving.</span></div></div>
   <div class="w"><label for="r-mand">Must-have skills <small>(weighted 40% of the score)</small></label><input type="text" id="r-mand" name="mandatory" value="${v('mandatory')}"></div>
   <div class="w"><label for="r-pref">Preferred skills <small>(15%)</small></label><input type="text" id="r-pref" name="preferred" value="${v('preferred')}"></div>
   <div><label for="r-quals">Qualifications</label><input type="text" id="r-quals" name="quals" value="${v('quals')}"></div><div><label for="r-kw">Domain keywords <small>(10%)</small></label><input type="text" id="r-kw" name="keywords" value="${v('keywords')}"></div>
@@ -442,7 +448,7 @@ function vMatch(){const R=roles().filter(r=>r.status!=='Closed');if(!R.length)re
   ${bkBar(m)}<p class="why">${esc(m.why)}</p>
   ${ui.explain[c.id+'|'+r.id]?`<p class="why" style="border-color:var(--y)">${esc(ui.explain[c.id+'|'+r.id])}</p>`:''}
   ${m.missing.length?`<div class="chips" style="margin-top:10px"><span class="sm mut" style="margin-right:4px">Missing:</span>${m.missing.map(x=>`<span class="chip ${x.k==='Must-have'?'no':'w'}" title="${esc(x.k)}">${esc(x.t)}</span>`).join('')}</div>`:''}
-  <div class="row" style="margin-top:12px">${app?`<button class="btn s" data-act="open" data-id="${esc(c.id)}">Open in tracker</button>`:m.score>=th?`<button class="btn s p" data-act="addapp" data-id="${esc(c.id)}" ${readOnly?'disabled':''}>Add to tracker</button>`:`<span class="sm mut">Not eligible for this tracker</span>`}${ai?`<button class="btn s ai" data-act="explain" data-id="${esc(c.id)}" ${ui.busy['x'+c.id]?'disabled':''}>${ui.busy['x'+c.id]?'Asking Claude…':'Ask Claude to review'}</button>`:''}</div></article>`}).join('')||'<p class="empty">No profiles reach the threshold yet. Upload more or widen the role.</p>'}`}
+  <div class="row" style="margin-top:12px">${app?`<button class="btn s" data-act="open" data-id="${esc(c.id)}">Open in tracker</button>`:m.score>=th?`<button class="btn s p" data-act="addapp" data-id="${esc(c.id)}" ${readOnly?'disabled':''}>Add to tracker</button>`:`<span class="sm mut">Not eligible for this tracker</span>`}${ai?`<button class="btn s ai" data-act="explain" data-id="${esc(c.id)}" ${ui.busy['x'+c.id]?'disabled':''}>${ui.busy['x'+c.id]?'Asking AI…':'Ask AI to review'}</button>`:''}</div></article>`}).join('')||'<p class="empty">No profiles reach the threshold yet. Upload more or widen the role.</p>'}`}
 
 /* ---------- Screen 5: talent pool ---------- */
 function filtered(){const f=ui.pf,q=f.q.toLowerCase().trim(),sk=f.skill.toLowerCase().trim(),r=S.roles[f.role];
@@ -469,7 +475,7 @@ function vPool(){const f=ui.pf,R=roles(),dups=dupGroups(),sel=S.roles[f.role];
 function uploadHTML(){return `<section class="panel t" style="margin-bottom:18px"><div class="row"><h2 style="margin:0">Upload profiles</h2><span class="sp"></span><button class="btn s" data-act="upclose">Close</button></div>
   <div class="grid2" style="margin-top:12px"><label class="drop" id="drop" for="upfiles" style="cursor:pointer;margin:0"><b>Drop resumes here or choose files</b><br><span class="sm mut">PDF, DOCX or TXT · several at once</span><input type="file" id="upfiles" multiple accept=".pdf,.docx,.txt" hidden></label>
   <div><label for="litext">LinkedIn profile details <small>(paste what you copied from a profile you can view)</small></label><textarea id="litext" data-live placeholder="Name, headline, experience, skills…" style="min-height:90px"></textarea><div class="row" style="margin-top:6px"><input type="url" id="liurl" data-live placeholder="https://www.linkedin.com/in/…" style="flex:1"><button class="btn s" data-act="liparse">Add</button></div></div></div>
-  ${ai?`<label class="row sm" style="margin-top:10px;font-weight:600"><input type="checkbox" id="useai" data-live ${ui.useAI?'checked':''} style="width:18px;height:18px"> Let Claude read each profile (more accurate names, titles and skills; slower)</label>`:''}
+  ${ai?`<label class="row sm" style="margin-top:10px;font-weight:600"><input type="checkbox" id="useai" data-live ${ui.useAI?'checked':''} style="width:18px;height:18px"> Let AI read each profile (more accurate names, titles and skills; slower)</label>`:''}
   ${ui.busy.up?`<p class="sm" style="margin:10px 0 0">${esc(ui.busy.up)}</p>`:''}
   ${ui.staged.length?stagedHTML():''}</section>`}
 function stagedHTML(){const th=TH(),open=roles().filter(r=>r.status!=='Closed');
@@ -497,7 +503,7 @@ function vOut(){const F=followUps(),groups=[['Overdue',F.filter(f=>f.d!=null&&f.
   <div class="g13"><section class="panel">${groups.map(([t,g])=>g.length?`<h3 style="margin-top:6px">${t} · ${g.length}</h3><div class="list" style="margin-bottom:12px">${g.map(f=>`<div class="li" style="cursor:pointer;${f.k===ui.osel?'background:var(--pan);box-shadow:inset 3px 0 0 var(--ink);':''}padding:9px 8px;border-radius:8px" data-act="osel" data-k="${esc(f.k)}" role="button" tabindex="0"><div class="grow"><b>${esc(f.c.name)}</b><div class="sm mut">${esc(f.r.title)}</div></div><div class="sm" style="text-align:right">${dueLabel(f)}</div></div>`).join('')}</div>`:'').join('')||'<p class="mut sm">No pending actions. Shortlist candidates or set follow-up dates to fill this list.</p>'}</section>
   ${c&&r?`<section class="panel"><div class="row"><div class="grow"><h2 style="margin:0"><a href="#" data-act="open" data-id="${esc(c.id)}">${esc(c.name)}</a></h2><div class="sm mut">${esc(r.title)} · ${M(c,r).score}% match · <span class="${stCls(a.stage)}">${esc(a.stage)}</span>${a.lastContact?` · last contacted ${fd(a.lastContact)} by ${esc(a.channel||'')}`:''}</div><div class="sm mut">${esc([c.email,c.phone].filter(Boolean).join(' · '))}</div></div></div>
   <h3 style="margin-top:16px">Outreach message</h3><div class="seg" role="group" aria-label="Channel">${CHANNELS.map(ch=>`<button data-act="och" data-v="${esc(ch)}" aria-pressed="${ui.och===ch}">${esc(ch)}</button>`).join('')}</div>
-  <textarea id="omsg" data-live style="min-height:220px;margin-top:8px">${esc(ui.omsg)}</textarea><div class="row" style="margin-top:6px"><button class="btn s" data-act="copymsg">Copy message</button>${ai?`<button class="btn s ai" data-act="aimsg" ${ui.busy.msg?'disabled':''}>${ui.busy.msg?'Claude is writing…':'Personalise with Claude'}</button>`:''}<button class="btn s" data-act="resetmsg">Reset</button></div>
+  <textarea id="omsg" data-live style="min-height:220px;margin-top:8px">${esc(ui.omsg)}</textarea><div class="row" style="margin-top:6px"><button class="btn s" data-act="copymsg">Copy message</button>${ai?`<button class="btn s ai" data-act="aimsg" ${ui.busy.msg?'disabled':''}>${ui.busy.msg?'AI is writing…':'Personalise with AI'}</button>`:''}<button class="btn s" data-act="resetmsg">Reset</button></div>
   <h3 style="margin-top:20px">Log contact</h3><form id="logform" class="form"><div><label for="l-date">Contacted on</label><input type="date" id="l-date" name="date" value="${today()}" data-live></div><div><label for="l-ch">Channel</label><select id="l-ch" name="channel" data-live>${CHANNELS.map(x=>`<option ${x===ui.och?'selected':''}>${x}</option>`).join('')}</select></div>
   <div><label for="l-resp">Candidate response</label><select id="l-resp" name="response" data-live>${RESPONSES.map(x=>`<option>${x}</option>`).join('')}</select></div><div><label for="l-next">Next follow-up</label><input type="date" id="l-next" name="next" value="${addDays(today(),3)}" data-live></div>
   <div class="w"><label for="l-note">Note</label><input type="text" id="l-note" name="note" data-live placeholder="e.g. Asked for JD, 60-day notice"></div><div class="w"><button class="btn p" type="submit" ${readOnly?'disabled':''}>Save contact</button></div></form>
@@ -531,7 +537,7 @@ function newCand(p,source){return Object.assign({id:uid(),added:today(),apps:{},
 async function stageFiles(files){const list=[...files];ui.upload=true;let i=0;
   for(const f of list){i++;ui.busy.up=`Reading ${f.name} (${i} of ${list.length})…`;render();
     try{const text=await fileText(f);let p=parseResume(text,ds(new Date(f.lastModified||Date.now())));
-      if(ai&&ui.useAI){ui.busy.up=`Claude is reading ${f.name} (${i} of ${list.length})…`;render();try{p=Object.assign(p,cleanAI(await aiJSON(parsePrompt(text))))}catch(e){toast('Claude could not read '+f.name+'; kept the rule-based result')}}
+      if(ai&&ui.useAI){ui.busy.up=`AI is reading ${f.name} (${i} of ${list.length})…`;render();try{p=Object.assign(p,cleanAI(await aiJSON(parsePrompt(text))))}catch(e){toast('AI could not read '+f.name+'; kept the rule-based result')}}
       if(!p.name)p.name=tc(f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\b(resume|cv)\b/ig,'').trim());
       addStaged(p,f.name,'Resume upload')}catch(e){toast(f.name+': '+e.message)}}
   ui.busy.up='';render()}
@@ -561,19 +567,19 @@ const ACT={
   analyse(){const jd=$('#r-jd').value;if(!jd.trim())return toast('Paste or upload a JD first');fillRole(analyseJD(jd));toast('JD analysed. Review the fields, then save.')},
   async analyseai(){const jd=$('#r-jd').value;if(!jd.trim())return toast('Paste or upload a JD first');ui.busy.jd=1;const keep=roleFormValues();render();restoreRoleForm(keep);
     try{const j=await aiJSON(`You are helping a recruiter set up a role for candidate matching. Company context: ${JSON.stringify({industry:C().industry,stack:C().stack,prefs:C().prefs})}. Analyse this job description. Return JSON only: {"mandatory":[skills that are clearly required, short canonical names],"preferred":[nice-to-have skills],"expMin":number|null,"expMax":number|null,"qualifications":[string],"keywords":[up to 10 single-word or two-word domain terms that a relevant candidate's resume would mention, not skills]}\n\nJD:\n${jd.slice(0,12000)}`);
-      ui.busy.jd=0;render();restoreRoleForm(keep);fillRole({mandatory:(j.mandatory||[]).map(canon),preferred:(j.preferred||[]).map(canon),expMin:j.expMin,expMax:j.expMax,quals:j.qualifications||[],keywords:(j.keywords||[]).map(x=>String(x).toLowerCase())});toast('Claude analysed the JD. Review, then save.')}
-    catch(e){ui.busy.jd=0;render();restoreRoleForm(keep);toast(e.code==='rate_limited'?'Claude is busy; try again shortly.':'Claude could not analyse the JD; use Analyse JD instead.')}},
+      ui.busy.jd=0;render();restoreRoleForm(keep);fillRole({mandatory:(j.mandatory||[]).map(canon),preferred:(j.preferred||[]).map(canon),expMin:j.expMin,expMax:j.expMax,quals:j.qualifications||[],keywords:(j.keywords||[]).map(x=>String(x).toLowerCase())});toast('AI analysed the JD. Review, then save.')}
+    catch(e){ui.busy.jd=0;render();restoreRoleForm(keep);toast(e.code==='rate_limited'?'AI is busy; try again shortly.':'AI could not analyse the JD; use Analyse JD instead.')}},
   delrole(){const r=S.roles[ui.eRole];if(!r)return;confirmBox('Delete role?',`“${r.title}” and its tracker entries will be removed. Candidates stay in the database.`,'Delete role',()=>{cands().filter(c=>c.apps?.[r.id]).forEach(c=>{delete c.apps[r.id];logTo(c,`Removed from ${r.title} (role deleted)`);put('cands',c)});del('roles',r.id);ui.eRole='';render();toast('Role deleted')})},
   addapp(el){const c=S.cands[el.dataset.id],r=S.roles[ui.mRole];setApp(c,r.id,{stage:'New',score:M(c,r).score},`Added to ${r.title} tracker at ${M(c,r).score}%`);render();toast(`${c.name} added to ${r.title}`)},
   addtop(){const r=S.roles[ui.mRole],th=TH();const list=cands().map(c=>({c,m:M(c,r)})).filter(x=>x.m.score>=th&&!x.c.apps?.[r.id]).sort((a,b)=>b.m.score-a.m.score).slice(0,20);list.forEach(({c,m})=>setApp(c,r.id,{stage:'New',score:m.score},`Added to ${r.title} tracker via smart shortlist at ${m.score}%`));render();toast(`${list.length} candidates added to ${r.title}`)},
   async explain(el){const c=S.cands[el.dataset.id],r=S.roles[ui.mRole],m=M(c,r),k=c.id+'|'+r.id;ui.busy['x'+c.id]=1;render();
-    try{const t=await aiText(`You review candidate-role matches for a recruiter. The score is fixed by rules: do not change it or invent facts. In 3 short sentences, explain in plain language why this candidate scored ${m.score}% for "${r.title}", what to probe on a screening call, and one risk. No preamble.\n\nRole: ${JSON.stringify({title:r.title,mandatory:r.mandatory,preferred:r.preferred,exp:[r.expMin,r.expMax],location:r.location})}\nCandidate: ${JSON.stringify({designation:c.designation,company:c.company,exp:c.exp,location:c.location,skills:c.skills,summary:c.summary,availability:c.availability})}\nBreakdown: ${JSON.stringify(m.parts.filter(p=>!p.na).map(p=>({factor:p.k,points:Math.round(p.pts),of:Math.round(p.ew),detail:p.why})))}`);ui.explain[k]='Claude: '+t.trim()}
-    catch(e){toast('Claude could not review this match right now.')}ui.busy['x'+c.id]=0;render()},
+    try{const t=await aiText(`You review candidate-role matches for a recruiter. The score is fixed by rules: do not change it or invent facts. In 3 short sentences, explain in plain language why this candidate scored ${m.score}% for "${r.title}", what to probe on a screening call, and one risk. No preamble.\n\nRole: ${JSON.stringify({title:r.title,mandatory:r.mandatory,preferred:r.preferred,exp:[r.expMin,r.expMax],location:r.location})}\nCandidate: ${JSON.stringify({designation:c.designation,company:c.company,exp:c.exp,location:c.location,skills:c.skills,summary:c.summary,availability:c.availability})}\nBreakdown: ${JSON.stringify(m.parts.filter(p=>!p.na).map(p=>({factor:p.k,points:Math.round(p.pts),of:Math.round(p.ew),detail:p.why})))}`);ui.explain[k]='AI review: '+t.trim()}
+    catch(e){toast('AI could not review this match right now.')}ui.busy['x'+c.id]=0;render()},
   async aimsg(){const [cid,rid]=ui.osel.split('|'),c=S.cands[cid],r=S.roles[rid];if(!c||!r)return;ui.busy.msg=1;render();
     try{const t=await aiText(`Rewrite this recruiter ${ui.och} outreach so it is warm, specific and short${ui.och==='Email'?' (keep the Subject line)':' (under 300 characters)'}. Use only these facts; no invented claims, salary or promises. Return only the message.\n\nCompany: ${JSON.stringify({name:C().name,description:C().description,culture:C().culture})}\nRole: ${JSON.stringify({title:r.title,location:r.location})}\nCandidate: ${JSON.stringify({name:c.name,designation:c.designation,company:c.company,matchedSkills:M(c,r).mh})}\nRecruiter: ${C().recruiter||'Talent team'}\n\nDraft:\n${$('#omsg').value}`);ui.omsg=t.trim()}
-    catch(e){toast('Claude could not rewrite the message right now.')}ui.busy.msg=0;render()},
+    catch(e){toast('AI could not rewrite the message right now.')}ui.busy.msg=0;render()},
   async liparse(){const t=$('#litext').value.trim(),u=$('#liurl').value.trim();if(!t&&!u)return toast('Paste profile details or a URL');let p=parseResume(t+'\n'+u,today());if(u)p.url=u;
-    if(ai&&$('#useai')?.checked&&t){ui.busy.up='Claude is reading the pasted profile…';render();try{p=Object.assign(p,cleanAI(await aiJSON(parsePrompt(t+'\n'+u))))}catch(e){}ui.busy.up=''}
+    if(ai&&$('#useai')?.checked&&t){ui.busy.up='AI is reading the pasted profile…';render();try{p=Object.assign(p,cleanAI(await aiJSON(parsePrompt(t+'\n'+u))))}catch(e){}ui.busy.up=''}
     addStaged(p,'LinkedIn details','LinkedIn (pasted)');render()},
   clearstaged(){ui.staged=[];render()},
   savestaged(){let n=0,m=0;for(const s of ui.staged){const c=s.c;c.skills=uniq(split(c.skills).map(canon));c.exp=c.exp===''||c.exp==null||isNaN(+c.exp)?null:+c.exp;
@@ -662,7 +668,7 @@ function loadSample(){const t=today(),d=n=>addDays(t,n);
   render()}
 
 /* ---------- boot ---------- */
-async function boot(){render();
+async function boot(){if(CFG.AI!==false)ai=makeAI();render();
   if(!window.supabase||!window.supabase.createClient){mode='offline';render();return}
   db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   loadAll()}
