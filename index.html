@@ -168,6 +168,7 @@ label.row{display:flex}
 <div class="drawer" id="drawer" hidden><div class="dpanel" id="dpanel" role="dialog" aria-modal="true" aria-label="Candidate"></div></div>
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -220,7 +221,7 @@ const LS='smile-talent-pool-v1';
 const lsLoad=()=>{try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.roles){S.company=j.company||{};S.roles=j.roles;S.cands=j.cands||{};return true}}catch(e){}return false};
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 /* Supabase: open access (no sign-in). Anyone with the page can read and change the data. */
-const SB_URL='https://ejioykbouhcngrjpgpry.supabase.co',SB_KEY='sb_publishable_b4wRfC4Kw3vmYKbcc0vEPg_IipHKGy1';
+const CFG=window.TP_CONFIG||{},SB_URL=CFG.SUPABASE_URL||'https://ejioykbouhcngrjpgpry.supabase.co',SB_KEY=CFG.SUPABASE_PUBLISHABLE_KEY||'sb_publishable_b4wRfC4Kw3vmYKbcc0vEPg_IipHKGy1';
 const TBL={company:'tp_company',roles:'tp_roles',cands:'tp_candidates'};
 let live=null;
 const wq={};
