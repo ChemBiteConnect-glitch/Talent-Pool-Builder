@@ -1,4 +1,4 @@
-# Smile Talent Pool Builder
+# Talent Pool
 
 Builds and maintains role-wise talent pipelines, so sourced candidates can be reused for future or recurring openings.
 
