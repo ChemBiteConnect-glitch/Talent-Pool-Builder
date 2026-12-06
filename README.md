@@ -12,7 +12,7 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
 - **AI matching:** an explainable score for every candidate and role, split into six weighted factors with the points earned and lost on each.
   - Must-have skills 40%, preferred skills 15%, experience 20%, domain 10%, title 10%, location 5%.
   - Candidates scoring under the threshold (65% by default) can't be added to that role's tracker.
-- **Talent pool:** upload PDF, DOCX or TXT resumes in bulk and review the parsed fields before saving. Search and filters, duplicate detection on email, phone and profile URL, and merging. **Download Excel** (Dashboard or Talent pool) exports every candidate, plus a sheet of role pipelines. Resume files are stored in a private Supabase Storage bucket and attached to each profile, where you can view, download, replace or remove them.
+- **Talent pool:** upload PDF, DOCX or TXT resumes in bulk and review the parsed fields before saving. Search and filters, duplicate detection on email, phone and profile URL, and merging. **Recruiters:** each role has an assigned recruiter (Rohan, Anjali, Anita or Sonali; edit `RECRUITERS` in `index.html` to change the list). "Viewing as" in the sidebar shows one recruiter's positions, pipelines and follow-ups; the candidate database stays shared. The choice is remembered per browser. **Download Excel** (Dashboard or Talent pool) exports every candidate, plus a sheet of role pipelines. Resume files are stored in a private Supabase Storage bucket and attached to each profile, where you can view, download, replace or remove them.
 - **Outreach & follow-ups:** message drafts, a contact log, next follow-up dates and communication history. Nothing is sent automatically.
 
 ## Setup
