@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chembite Connect Logistics · 3PL and last-mile logistics</title>
+<meta name="description" content="Chembite Connect Logistics is a 3PL and last-mile logistics operator serving retail, e-commerce and B2B clients across India.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f3d3a'/%3E%3Cpath d='M8 20h11l5-8h-6' stroke='%23f4b740' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#10201f;--mut:#566664;--line:#dfe6e4;--bg:#f6f8f7;--brand:#0f3d3a;--brand2:#14524d;--acc:#f4b740;--card:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:5;background:rgba(246,248,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:24px;min-height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;letter-spacing:-.01em}
+.logo small{display:block;font-weight:600;font-size:12px;color:var(--mut);letter-spacing:.02em}
+.bar nav{margin-left:auto;display:flex;gap:22px;font-size:15px;font-weight:600}
+.bar nav a{text-decoration:none;color:var(--mut)}
+.bar nav a:hover{color:var(--ink)}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--acc);color:#1d1600;font-weight:700;text-decoration:none}
+.hero{background:var(--brand);color:#eef5f3;padding:88px 0 96px;overflow:hidden;position:relative}
+.hero h1{font-size:clamp(36px,5.4vw,60px);line-height:1.05;letter-spacing:-.025em;margin:0 0 20px;max-width:14ch;color:#fff}
+.hero p{font-size:20px;max-width:56ch;color:#c9dcd8;margin:0 0 32px}
+.hero .row{display:flex;gap:14px;flex-wrap:wrap}
+.ghost{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #4d7a75;color:#fff;font-weight:700;text-decoration:none}
+.route{position:absolute;right:-40px;top:40px;width:520px;opacity:.9;pointer-events:none}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:-44px;position:relative}
+.facts div{background:var(--card);padding:22px 24px}
+.facts b{display:block;font-size:28px;letter-spacing:-.02em}
+.facts span{color:var(--mut);font-size:15px}
+section{padding:88px 0 0}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--brand2);margin:0 0 10px}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;max-width:22ch}
+.lead{color:var(--mut);max-width:62ch;margin:0 0 36px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card h3{margin:14px 0 6px;font-size:19px}
+.card p{margin:0;color:var(--mut);font-size:16px}
+.ic{width:40px;height:40px;border-radius:10px;background:#e6f0ee;display:grid;place-items:center}
+.net{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+.cities{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cities li{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-weight:700}
+.cities li span{font-weight:600;color:var(--mut);font-size:15px}
+.hq{border-color:var(--brand2)!important;box-shadow:inset 4px 0 0 var(--brand2)}
+.values{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.values .card{border-top:4px solid var(--acc)}
+.jobs{display:grid;gap:10px}
+.job{display:grid;grid-template-columns:1fr auto;gap:6px 20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.job h3{margin:0;font-size:18px}
+.job .meta{color:var(--mut);font-size:15px}
+.tag{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#e6f0ee;color:var(--brand2);white-space:nowrap}
+.note{color:var(--mut);font-size:15px}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+footer{margin-top:96px;background:var(--ink);color:#b9c6c4;padding:40px 0;font-size:15px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between}
+.demo{margin-top:14px;font-size:13px;color:#8fa19e;width:100%}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.facts{grid-template-columns:1fr 1fr}.net,.contact{grid-template-columns:1fr}.values{grid-template-columns:1fr}.route{display:none}.bar nav{display:none}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.hero{padding:64px 0 80px}.job{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="#top" aria-label="Chembite Connect Logistics, home">
+    <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f3d3a"/><path d="M8 20h11l5-8h-6" stroke="#f4b740" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Chembite Connect<small>LOGISTICS PVT LTD</small></span></a>
+  <nav aria-label="Sections"><a href="#services">Services</a><a href="#network">Network</a><a href="#culture">How we work</a><a href="#careers">Careers</a><a href="#contact">Contact</a></nav>
+  <a class="cta" href="#careers">Open roles</a>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+  <svg class="route" viewBox="0 0 520 300" aria-hidden="true"><path d="M20 260 C 140 250, 160 120, 280 140 S 430 60, 500 30" stroke="#2c6a64" stroke-width="3" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/><circle cx="20" cy="260" r="7" fill="#f4b740"/><circle cx="280" cy="140" r="7" fill="#9cc9c2"/><circle cx="500" cy="30" r="7" fill="#f4b740"/></svg>
+  <p class="eyebrow" style="color:#f4b740">3PL · Warehousing · Last-mile</p>
+  <h1>Logistics that keeps India's shelves stocked</h1>
+  <p>Chembite Connect Logistics is a mid-sized 3PL and last-mile operator. We run warehousing, transport and doorstep delivery for retail, e-commerce and B2B clients.</p>
+  <div class="row"><a class="cta" href="#careers">See open roles</a><a class="ghost" href="#services">What we do</a></div>
+</div></div>
+
+<div class="wrap"><div class="facts">
+  <div><b>~150</b><span>people across our teams</span></div>
+  <div><b>5</b><span>cities, HQ in Bengaluru</span></div>
+  <div><b>3PL + last-mile</b><span>under one operator</span></div>
+  <div><b>Hybrid</b><span>office roles; on-site for operations</span></div>
+</div></div>
+
+<section id="services"><div class="wrap">
+  <p class="eyebrow">Services</p>
+  <h2>From the warehouse floor to the customer's door</h2>
+  <p class="lead">One partner for storage, movement and delivery, with clear service levels and reporting at every step.</p>
+  <div class="grid">
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14524d" stroke-width="2" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/></svg></div><h3>Warehousing</h3><p>Storage, inventory control, pick-pack and dispatch, run on a warehouse management system.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14524d" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div><h3>Last-mile delivery</h3><p>Hub-and-spoke doorstep delivery with route planning and live delivery tracking.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14524d" stroke-width="2" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M4 10h16M9 14h2"/></svg></div><h3>B2B distribution</h3><p>Scheduled line-haul and store replenishment for retail and business clients.</p></div>
+    <div class="card"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14524d" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></div><h3>Returns handling</h3><p>Reverse pickups, inspection and restocking so returned stock gets back to sale quickly.</p></div>
+  </div>
+</div></section>
+
+<section id="network"><div class="wrap net">
+  <div>
+    <p class="eyebrow">Network</p>
+    <h2>Five cities, one way of working</h2>
+    <p class="lead" style="margin-bottom:0">Our head office in Bengaluru runs planning, client service and support functions. Operations teams in Pune, Hyderabad, Chennai and Mumbai run warehousing, fleet and delivery on the ground.</p>
+  </div>
+  <ul class="cities">
+    <li class="hq">Bengaluru <span>Head office · Karnataka</span></li>
+    <li>Pune <span>Warehouse operations</span></li>
+    <li>Hyderabad <span>Last-mile operations</span></li>
+    <li>Chennai <span>Procurement and transport</span></li>
+    <li>Mumbai <span>Fleet</span></li>
+  </ul>
+</div></section>
+
+<section id="culture"><div class="wrap">
+  <p class="eyebrow">How we work</p>
+  <h2>A team small enough to know each other</h2>
+  <p class="lead">With around 150 people, your work is visible and your ideas reach the people who decide.</p>
+  <div class="values">
+    <div class="card"><h3>Ownership on the ground</h3><p>Shift leads and city teams make day-to-day calls. They don't wait for head office to approve every decision.</p></div>
+    <div class="card"><h3>Hybrid where it makes sense</h3><p>Office and planning roles are hybrid. Warehouse, fleet and delivery roles are on-site, because that's where the work is.</p></div>
+    <div class="card"><h3>Grow with the network</h3><p>As we open new lanes and clients, people who know the operation get the first chance at new roles.</p></div>
+  </div>
+</div></section>
+
+<section id="careers"><div class="wrap">
+  <p class="eyebrow">Careers</p>
+  <h2>Open roles</h2>
+  <p class="lead">If a recruiter from our talent team contacted you, the role they mentioned is listed here.</p>
+  <div class="jobs" id="jobs" aria-live="polite"><p class="note">Loading open roles…</p></div>
+</div></section>
+
+<section id="contact"><div class="wrap">
+  <p class="eyebrow">Contact</p>
+  <h2>Talk to us</h2>
+  <div class="contact">
+    <div class="card"><h3 style="margin-top:0">Careers</h3><p>Questions about a role or an application? Reply to the recruiter who contacted you, or write to <b>careers@chembiteconnect.example</b>.</p></div>
+    <div class="card"><h3 style="margin-top:0">Head office</h3><p>Chembite Connect Logistics Pvt Ltd<br>Bengaluru, Karnataka, India</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>© <span id="yr"></span> Chembite Connect Logistics Pvt Ltd</span>
+  <span>Warehousing · Last-mile · B2B distribution · Returns</span>
+  <p class="demo">Demo website for a fictional company, created for product testing. Chembite Connect Logistics is not a real employer.</p>
+</div></footer>
+
+<script>
+document.getElementById('yr').textContent=new Date().getFullYear();
+(async()=>{const box=document.getElementById('jobs'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const URL_='https://ejioykbouhcngrjpgpry.supabase.co',KEY='sb_publishable_b4wRfC4Kw3vmYKbcc0vEPg_IipHKGy1';
+  try{const r=await fetch(URL_+'/rest/v1/tp_roles?select=title,data->dept,data->location,data->employmentType,data->workModel,data->expMin,data->expMax&status=eq.Open&order=title',{headers:{apikey:KEY}});
+    if(!r.ok)throw 0;const list=await r.json();
+    if(!list.length){box.innerHTML='<p class="note">No roles are open right now. Check back soon.</p>';return}
+    box.innerHTML=list.map(j=>{const exp=j.expMin!=null?(j.expMax!=null?`${j.expMin}–${j.expMax} years`:`${j.expMin}+ years`):'';
+      return `<div class="job"><div><h3>${esc(j.title)}</h3><div class="meta">${esc([j.dept,j.location,exp].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${j.workModel?`<span class="tag">${esc(j.workModel)}</span>`:''}${j.employmentType?`<span class="tag">${esc(j.employmentType)}</span>`:''}</div></div>`}).join('');
+  }catch(e){box.innerHTML='<p class="note">Open roles could not be loaded right now. Please try again later.</p>'}})();
+</script>
+</body>
+</html>
