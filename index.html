@@ -591,8 +591,8 @@ const ACT={
   pstage(el){ui.pf.stage=ui.pf.stage===el.dataset.v?'':el.dataset.v;render()},
   analyse(){const jd=$('#r-jd').value;if(!jd.trim())return toast('Paste or upload a JD first');fillRole(analyseJD(jd));toast('JD analysed. Review the fields, then save.')},
   async analyseai(){const jd=$('#r-jd').value;if(!jd.trim())return toast('Paste or upload a JD first');ui.busy.jd=1;const keep=roleFormValues();render();restoreRoleForm(keep);
-    try{const j=await aiJSON(`You are helping a recruiter set up a role for candidate matching. Company context: ${JSON.stringify({industry:C().industry,stack:C().stack,prefs:C().prefs})}. Analyse this job description. Return JSON only: {"mandatory":[skills that are clearly required, short canonical names],"preferred":[nice-to-have skills],"expMin":number|null,"expMax":number|null,"qualifications":[string],"keywords":[up to 10 single-word or two-word domain terms that a relevant candidate's resume would mention, not skills]}\n\nJD:\n${jd.slice(0,12000)}`);
-      ui.busy.jd=0;render();restoreRoleForm(keep);fillRole({mandatory:(j.mandatory||[]).map(canon),preferred:(j.preferred||[]).map(canon),expMin:j.expMin,expMax:j.expMax,quals:j.qualifications||[],keywords:(j.keywords||[]).map(x=>String(x).toLowerCase())});toast('AI analysed the JD. Review, then save.')}
+    try{const j=await aiJSON(jdPrompt(jd));
+      ui.busy.jd=0;render();restoreRoleForm(keep);fillRole(fromAI(j));fillMeta(j);toast(`AI analysed the JD: ${jdCount()} filled. Review, then save.`)}
     catch(e){ui.busy.jd=0;render();restoreRoleForm(keep);toast(e.code==='rate_limited'?'AI is busy; try again shortly.':'AI could not analyse the JD; use Analyse JD instead.')}},
   delrole(){const r=S.roles[ui.eRole];if(!r)return;confirmBox('Delete role?',`“${r.title}” and its tracker entries will be removed. Candidates stay in the database.`,'Delete role',()=>{cands().filter(c=>c.apps?.[r.id]).forEach(c=>{delete c.apps[r.id];logTo(c,`Removed from ${r.title} (role deleted)`);put('cands',c)});del('roles',r.id);ui.eRole='';render();toast('Role deleted')})},
   addapp(el){const c=S.cands[el.dataset.id],r=S.roles[ui.mRole];setApp(c,r.id,{stage:'New',score:M(c,r).score},`Added to ${r.title} tracker at ${M(c,r).score}%`);render();toast(`${c.name} added to ${r.title}`)},
@@ -641,6 +641,17 @@ function roleReady(f,v){const need=[['mandatory','Must-have skills'],['preferred
   if(String(v.jd||'').trim()){const a=analyseJD(v.jd),got=[];miss.forEach(([k,l])=>{const x=a[k];if(x&&x.length){f.elements[k].value=x.join(', ');got.push(l)}});
     miss=miss.filter(([k])=>!split(f.elements[k].value).length);if(got.length){miss.forEach(([k])=>f.elements[k].setAttribute('aria-invalid','true'));toast(`Filled ${got.join(', ')} from the JD${miss.length?`; still add ${miss.map(x=>x[1]).join(', ')}`:''}. Review, then save again.`);(miss[0]?f.elements[miss[0][0]]:f.elements[need.find(([k,l])=>got.includes(l))[0]]).focus();return false}}
   miss.forEach(([k])=>f.elements[k].setAttribute('aria-invalid','true'));f.elements[miss[0][0]].focus();toast(`Add ${miss.map(x=>x[1]).join(', ')} before saving. Tip: paste the JD and click Analyse JD to fill them.`);return false}
+const jdPrompt=jd=>`You are helping a recruiter set up a role for candidate matching. Company context: ${JSON.stringify({industry:C().industry,stack:C().stack,prefs:C().prefs})}. Analyse this job description. Return JSON only: {"title":string|null,"department":one of ${JSON.stringify(DEPARTMENTS)} or null,"location":string|null,"mandatory":[skills that are clearly required, short canonical names],"preferred":[nice-to-have skills],"expMin":number|null,"expMax":number|null,"qualifications":[string],"keywords":[up to 10 single-word or two-word domain terms that a relevant candidate's resume would mention, not skills]}\n\nJD:\n${jd.slice(0,12000)}`;
+function fromAI(j){return {mandatory:uniq((j.mandatory||[]).map(canon)),preferred:uniq((j.preferred||[]).map(canon)),expMin:j.expMin,expMax:j.expMax,quals:j.qualifications||[],keywords:uniq((j.keywords||[]).map(x=>String(x).toLowerCase()))}}
+function fillMeta(j){const f=$('#roleform');if(!f||!j)return;const e=f.elements,empty=k=>!String(e[k].value||'').trim();
+  if(j.title&&empty('title'))e.title.value=String(j.title).slice(0,120);if(j.location&&empty('location'))e.location.value=String(j.location).slice(0,120);
+  if(j.department&&empty('dept')&&DEPARTMENTS.includes(j.department))e.dept.value=j.department}
+const jdCount=()=>{const f=$('#roleform');if(!f)return '';const n=k=>split(f.elements[k].value).length;return `${n('mandatory')} must-have, ${n('preferred')} preferred, ${n('keywords')} keywords`};
+async function autoAnalyse(jd){fillRole(analyseJD(jd));
+  if(!ai){toast(`JD read: ${jdCount()} filled. Review, then save.`);return}
+  ui.busy.jd=1;let keep=roleFormValues();render();restoreRoleForm(keep);
+  try{const j=await aiJSON(jdPrompt(jd));keep=roleFormValues()||keep;ui.busy.jd=0;render();restoreRoleForm(keep);fillRole(fromAI(j));fillMeta(j);toast(`AI read the JD: ${jdCount()} filled. Review, then save.`)}
+  catch(e){keep=roleFormValues()||keep;ui.busy.jd=0;render();restoreRoleForm(keep);toast(`JD read with rules (AI unavailable): ${jdCount()} filled. Review, then save.`)}}
 function fillRole(a){const f=$('#roleform');if(!f)return;const set=(k,v)=>{if(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length))f.elements[k].value=Array.isArray(v)?v.join(', '):v};set('mandatory',a.mandatory);set('preferred',a.preferred);set('expMin',a.expMin);set('expMax',a.expMax);set('quals',a.quals);set('keywords',a.keywords)}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act]){if(el.tagName==='BUTTON'||el.tagName==='A')e.preventDefault();ACT[el.dataset.act](el,e);return}
   if(e.target===$('#drawer'))ACT.dclose();if(e.target===$('#modal'))ACT.mclose()});
@@ -657,7 +668,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='me'){ui.me=t.
   if(t.dataset.sr!=null)ui.staged[+t.dataset.sr].role=t.value;
   if(t.id==='useai')ui.useAI=t.checked;
   if(t.id==='upfiles'&&t.files.length)stageFiles(t.files);
-  if(t.id==='jdfile'&&t.files[0]){const keep=roleFormValues();fileText(t.files[0]).then(x=>{$('#r-jd').value=x.trim();toast('JD loaded. Click Analyse JD.')}).catch(err=>toast(err.message))}
+  if(t.id==='jdfile'&&t.files[0]){const keep=roleFormValues();const jf=t.files[0],fn=jf.name;t.value='';toast('Reading '+fn+'…');fileText(jf).then(x=>{x=String(x||'').trim();if(!x)return toast(fn+': no readable text found (scanned file?). Paste the JD instead.');$('#r-jd').value=x;return autoAnalyse(x)}).catch(err=>toast(err.message))}
   const c=S.cands[ui.drawer];if(!c)return;
   if(t.dataset.astage){const rid=t.dataset.astage,a=c.apps[rid],from=a.stage;a.stage=t.value;if(t.value==='Contacted'&&!a.lastContact)a.lastContact=today();logTo(c,`${S.roles[rid].title}: ${from} → ${t.value}`);put('cands',c);render()}
   if(t.dataset.anext){const rid=t.dataset.anext;c.apps[rid].nextFollow=t.value;logTo(c,`${S.roles[rid].title}: follow-up set for ${fd(t.value)}`);put('cands',c);nav()}
