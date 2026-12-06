@@ -7,7 +7,7 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
 ## What it does
 
 - **Dashboard:** follow-ups that are due, active roles, recently sourced candidates, pipeline by role, response rates.
-- **Company context:** stored once and used in matching, Boolean strings and outreach drafts.
+- **Company context:** name, website, description, locations and culture, stored once and used in matching, Boolean strings and outreach drafts.
 - **Roles:** job description analysis that fills in must-have and preferred skills, the experience range and keywords. Also generates Boolean and X-ray search strings.
 - **AI matching:** an explainable score for every candidate and role, split into six weighted factors with the points earned and lost on each.
   - Must-have skills 40%, preferred skills 15%, experience 20%, domain 10%, title 10%, location 5%.
