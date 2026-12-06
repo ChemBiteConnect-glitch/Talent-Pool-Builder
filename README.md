@@ -12,7 +12,7 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
 - **AI matching:** an explainable score for every candidate and role, split into six weighted factors with the points earned and lost on each.
   - Must-have skills 40%, preferred skills 15%, experience 20%, domain 10%, title 10%, location 5%.
   - Candidates scoring under the threshold (65% by default) can't be added to that role's tracker.
-- **Talent pool:** upload PDF, DOCX or TXT resumes in bulk and review the parsed fields before saving. Search and filters, duplicate detection on email, phone and profile URL, and merging. **Download Excel** (Dashboard or Talent pool) exports every candidate, plus a sheet of role pipelines.
+- **Talent pool:** upload PDF, DOCX or TXT resumes in bulk and review the parsed fields before saving. Search and filters, duplicate detection on email, phone and profile URL, and merging. **Download Excel** (Dashboard or Talent pool) exports every candidate, plus a sheet of role pipelines. Resume files are stored in a private Supabase Storage bucket and attached to each profile, where you can view, download, replace or remove them.
 - **Outreach & follow-ups:** message drafts, a contact log, next follow-up dates and communication history. Nothing is sent automatically.
 
 ## Setup
@@ -21,6 +21,7 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
    - the `tp_company`, `tp_roles` and `tp_candidates` tables
    - a `tp_applications` reporting view
    - open access rules, and realtime for live updates
+   - a private `resumes` storage bucket for resume files (10 MB limit, PDF/DOCX/DOC/TXT)
 2. **Hosting.** It's a static site with no build step. On Vercel, import this repository and click **Deploy**. Leave everything as it is: no environment variables needed, framework preset "Other". `vercel.json` already sets this up. Every push to `main` redeploys. GitHub Pages works too.
 
 The Supabase connection is in [`config.js`](config.js). To point the app at a different Supabase project, change the URL and publishable key there.
