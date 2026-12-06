@@ -21,7 +21,9 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
    - the `tp_company`, `tp_roles` and `tp_candidates` tables
    - a `tp_applications` reporting view
    - open access rules, and realtime for live updates
-2. **Hosting.** Serve `index.html` from GitHub Pages or any static host.
+2. **Hosting.** It's a static site with no build step. On Vercel, import this repository and click **Deploy**. Leave everything as it is: no environment variables needed, framework preset "Other". `vercel.json` already sets this up. Every push to `main` redeploys. GitHub Pages works too.
+
+The Supabase connection is in [`config.js`](config.js). To point the app at a different Supabase project, change the URL and publishable key there.
 
 **There is no sign-in.** Anyone who has the page address can read, edit and delete every candidate record. To restrict access later, add Supabase Auth and tighten the policies in `schema.sql`.
 
