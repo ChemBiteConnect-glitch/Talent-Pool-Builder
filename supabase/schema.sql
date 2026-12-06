@@ -15,6 +15,7 @@ create table if not exists public.tp_roles (
   data jsonb not null,
   title text generated always as (data->>'title') stored,
   status text generated always as (data->>'status') stored,
+  recruiter text generated always as (data->>'recruiter') stored,
   updated_at timestamptz not null default now()
 );
 
@@ -30,8 +31,9 @@ create table if not exists public.tp_candidates (
 create index if not exists tp_candidates_email_idx on public.tp_candidates (email);
 
 -- One row per candidate-role pipeline entry, for reporting in SQL.
-create or replace view public.tp_applications with (security_invoker = true) as
-select c.id as candidate_id, c.name as candidate_name, a.key as role_id, r.title as role_title,
+drop view if exists public.tp_applications;
+create view public.tp_applications with (security_invoker = true) as
+select c.id as candidate_id, c.name as candidate_name, a.key as role_id, r.title as role_title, r.recruiter,
        a.value->>'stage' as stage, a.value->>'nextFollow' as next_follow_up,
        a.value->>'nextAction' as next_action, a.value->>'lastContact' as last_contact
 from public.tp_candidates c
