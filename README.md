@@ -18,22 +18,14 @@ One page (`index.html`), no build step. Data lives in Supabase and is shared liv
 ## Setup
 
 1. **Database.** In the Supabase dashboard, open **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql). This creates:
-   - the `tp_company`, `tp_roles`, `tp_candidates` and `tp_team` tables
+   - the `tp_company`, `tp_roles` and `tp_candidates` tables
    - a `tp_applications` reporting view
-   - row-level security, and realtime for live updates
-2. **Team list.** Add each recruiter's email (in lowercase) to the team list:
-   ```sql
-   insert into public.tp_team (email) values ('recruiter@yourcompany.com');
-   ```
-   Only signed-in users on this list can read or change any data.
-3. **Sign-in links.** Under **Authentication → URL Configuration**, add the site address (for example `https://<user>.github.io/Talent-Pool-Builder/`) to **Redirect URLs**.
-4. **Hosting.** Serve `index.html` from GitHub Pages or any static host.
+   - open access rules, and realtime for live updates
+2. **Hosting.** Serve `index.html` from GitHub Pages or any static host.
 
-The publishable key in `index.html` is meant to be public. Row-level security is what protects the data. Never put the secret key or an access token in this repository.
+**There is no sign-in.** Anyone who has the page address can read, edit and delete every candidate record. To restrict access later, add Supabase Auth and tighten the policies in `schema.sql`.
 
-### Email limits
-
-Supabase's built-in email service sends only a few sign-in emails per hour. For a team, add your own SMTP server under **Authentication → Emails**.
+The publishable key in `index.html` is meant to be public. Never put the secret key or an access token in this repository.
 
 ## Data model
 
