@@ -1,11 +1,7 @@
 -- Smile Talent Pool Builder: Supabase schema
 -- Documents are stored as JSONB (the app's own record shape) with generated columns for querying.
--- Only signed-in users whose email is listed in tp_team can read or write anything.
-
-create table if not exists public.tp_team (
-  email text primary key check (email = lower(email)),
-  added_at timestamptz not null default now()
-);
+-- OPEN ACCESS: there is no sign-in. Anyone with the page address (and the public publishable key)
+-- can read, change and delete every record. Do not store real candidate data unless that is acceptable.
 
 create table if not exists public.tp_company (
   id text primary key default 'company',
@@ -51,36 +47,19 @@ create trigger tp_roles_touch before update on public.tp_roles for each row exec
 drop trigger if exists tp_candidates_touch on public.tp_candidates;
 create trigger tp_candidates_touch before update on public.tp_candidates for each row execute function public.tp_touch();
 
-create or replace function public.tp_is_member() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.tp_team where email = lower(coalesce(auth.jwt()->>'email', '')))
-$$;
-revoke all on function public.tp_is_member() from public, anon;
-grant execute on function public.tp_is_member() to authenticated;
-
-alter table public.tp_team enable row level security;
 alter table public.tp_company enable row level security;
 alter table public.tp_roles enable row level security;
 alter table public.tp_candidates enable row level security;
 
-drop policy if exists tp_team_self on public.tp_team;
-create policy tp_team_self on public.tp_team for select to authenticated
-  using (email = lower(coalesce(auth.jwt()->>'email', '')));
+drop policy if exists tp_company_open on public.tp_company;
+create policy tp_company_open on public.tp_company for all to anon, authenticated using (true) with check (true);
+drop policy if exists tp_roles_open on public.tp_roles;
+create policy tp_roles_open on public.tp_roles for all to anon, authenticated using (true) with check (true);
+drop policy if exists tp_candidates_open on public.tp_candidates;
+create policy tp_candidates_open on public.tp_candidates for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists tp_company_team on public.tp_company;
-create policy tp_company_team on public.tp_company for all to authenticated
-  using (public.tp_is_member()) with check (public.tp_is_member());
-drop policy if exists tp_roles_team on public.tp_roles;
-create policy tp_roles_team on public.tp_roles for all to authenticated
-  using (public.tp_is_member()) with check (public.tp_is_member());
-drop policy if exists tp_candidates_team on public.tp_candidates;
-create policy tp_candidates_team on public.tp_candidates for all to authenticated
-  using (public.tp_is_member()) with check (public.tp_is_member());
-
-revoke all on public.tp_team, public.tp_company, public.tp_roles, public.tp_candidates, public.tp_applications from anon;
-grant select on public.tp_team to authenticated;
-grant select, insert, update, delete on public.tp_company, public.tp_roles, public.tp_candidates to authenticated;
-grant select on public.tp_applications to authenticated;
+grant select, insert, update, delete on public.tp_company, public.tp_roles, public.tp_candidates to anon, authenticated;
+grant select on public.tp_applications to anon, authenticated;
 
 -- Live updates between recruiters
 do $$ begin
