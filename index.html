@@ -219,10 +219,10 @@ let db=null,mode='wait',readOnly=false,ai=null,pendingRender=false;
 const LS='smile-talent-pool-v1';
 const lsLoad=()=>{try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.roles){S.company=j.company||{};S.roles=j.roles;S.cands=j.cands||{};return true}}catch(e){}return false};
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
-/* Supabase: publishable key is safe in the browser; row-level security limits data to signed-in team members */
+/* Supabase: open access (no sign-in). Anyone with the page can read and change the data. */
 const SB_URL='https://ejioykbouhcngrjpgpry.supabase.co',SB_KEY='sb_publishable_b4wRfC4Kw3vmYKbcc0vEPg_IipHKGy1';
 const TBL={company:'tp_company',roles:'tp_roles',cands:'tp_candidates'};
-let session=null,live=null;
+let live=null;
 const wq={};
 function dbErr(e){const c=e&&(e.code||'');if(c==='42501'||/row-level security|permission/i.test(e&&e.message||'')){readOnly=true;toast('Your account cannot change this pool: changes are not saved.')}else toast('Could not save just now. Try again in a moment.')}
 const ok_=r=>{if(r&&r.error)throw r.error;return r};
@@ -356,13 +356,13 @@ const dueLabel=f=>f.d==null?`<span class="mut">${f.a.nextAction?esc(f.a.nextActi
 function nav(){const r=route(),due=followUps().filter(f=>f.d!=null&&f.d<=0).length;
   $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${l}${k==='outreach'&&due?`<span class="badge">${due}</span>`:''}</a>`).join('');
   const s=$('#sync');s.className='sync '+(mode==='shared'?'':mode==='local'?'local':'wait');
-  s.innerHTML='<i></i>'+(mode==='shared'?(readOnly?'Shared pool · view only':'Saved to Supabase · live for your team'):mode==='slow'?'The database is slow to answer; data may be out of date.':mode==='login'?'Sign in to open the talent pool.':'Connecting to the database…')+(session?`<br>${esc(session.user.email)} · <a href="#" data-act="signout" style="color:#cfd7df">Sign out</a>`:'')}
+  s.innerHTML='<i></i>'+(mode==='shared'?(readOnly?'Shared pool · view only':'Saved to Supabase · live for your team'):mode==='slow'?'The database is slow to answer; data may be out of date.':'Connecting to the database…')}
 function isTyping(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 function scheduleRender(){if(isTyping()){pendingRender=true;return}render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!isTyping()){pendingRender=false;render()}},50));
 function render(){pendingRender=false;nav();const v=$('#view'),r=route();
   if(mode==='wait'){v.innerHTML='<p class="mut">Loading the talent pool…</p>';return}
-  if(['login','noteam','offline','error'].includes(mode)){v.innerHTML=ACCESS_HTML();$('#drawer').hidden=true;return}
+  if(['offline','error'].includes(mode)){v.innerHTML=ACCESS_HTML();$('#drawer').hidden=true;return}
   if(!roles().length&&!cands().length&&!C().name&&r!=='company'){v.innerHTML=emptyHTML();return}
   v.innerHTML=({dashboard:vDash,company:vCompany,roles:vRoles,matching:vMatch,pool:vPool,outreach:vOut})[r]();renderDrawer()}
 const emptyHTML=()=>`<h1>Start your talent pool</h1><p class="sub">The pool is empty. Set up your company once, add roles, then upload profiles. Everything you add here is shared with your talent team.</p><div class="row"><a class="btn p" href="#company">Set up company context</a>${readOnly?'':'<button class="btn" data-act="sample">Load sample data to explore</button>'}</div>`;
@@ -541,9 +541,7 @@ function cleanAI(j){const o={};if(!j||typeof j!=='object')return o;const s=v=>ty
   if(typeof j.experienceYears==='number'&&j.experienceYears>=0&&j.experienceYears<50)o.exp=j.experienceYears;if(Array.isArray(j.skills))o.skills=uniq(j.skills.filter(x=>typeof x==='string').map(x=>canon(x.slice(0,40)))).slice(0,30);
   if(s(j.summary))o.summary=s(j.summary);if(AVAIL.includes(j.availability))o.availability=j.availability;if(s(j.noticePeriod))o.notice=s(j.noticePeriod);return o}
 const ACT={
-  sample(){loadSample();toast('Sample data loaded')},
-  async signout(el,e){e&&e.preventDefault&&e.preventDefault();if(db)await db.auth.signOut();session=null;mode='login';render()},
-  upload(){ui.upload=true;if(route()!=='pool')location.hash='pool';else render()},
+  sample(){loadSample();toast('Sample data loaded')},  upload(){ui.upload=true;if(route()!=='pool')location.hash='pool';else render()},
   upclose(){ui.upload=false;render()},
   open(el,e){e.preventDefault();ui.drawer=el.dataset.id;renderDrawer()},
   dclose(){ui.drawer='';renderDrawer()},
@@ -616,8 +614,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.anext){const rid=t.dataset.anext;c.apps[rid].nextFollow=t.value;logTo(c,`${S.roles[rid].title}: follow-up set for ${fd(t.value)}`);put('cands',c);nav()}
   if(t.dataset.aaction){const rid=t.dataset.aaction;c.apps[rid].nextAction=t.value.trim();logTo(c,`${S.roles[rid].title}: next action “${t.value.trim()}”`);put('cands',c);nav()}
   if(t.dataset.areason){const rid=t.dataset.areason;c.apps[rid].reason=t.value;logTo(c,`${S.roles[rid].title}: reason noted, “${t.value}”`);put('cands',c)}});
-document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries([...new FormData(f)]);
-  if(f.id==='loginform'){const email=String(v.email||'').trim().toLowerCase();if(!email)return;const r=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)return toast(r.error.message);ui.sent=email;render();return}if(readOnly)return toast('View-only access');
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries([...new FormData(f)]);if(readOnly)return toast('View-only access');
   if(f.id==='coform'){const o=Object.assign({},C());$$('[data-co]',f).forEach(i=>o[i.dataset.co]=i.value.trim());o.threshold=Math.min(100,Math.max(1,+o.threshold||65));delete o.sample;put('company',o);render();toast('Company context saved')}
   if(f.id==='roleform'){if(!v.title.trim())return toast('Add a job title');const old=S.roles[ui.eRole];const r=Object.assign({},old||{id:uid(),opened:today()},{title:v.title.trim(),dept:v.dept.trim(),location:v.location.trim(),comp:v.comp.trim(),expMin:v.expMin===''?null:+v.expMin,expMax:v.expMax===''?null:+v.expMax,status:v.status,recurring:!!v.recurring,jd:v.jd,mandatory:uniq(split(v.mandatory).map(canon)),preferred:uniq(split(v.preferred).map(canon)),quals:split(v.quals),keywords:uniq(split(v.keywords).map(x=>x.toLowerCase()))});
     put('roles',r);ui.eRole=r.id;render();toast(old?'Role saved':'Role created. Open AI matching to rank candidates.')}
@@ -666,26 +663,18 @@ function loadSample(){const t=today(),d=n=>addDays(t,n);
 /* ---------- boot ---------- */
 async function boot(){render();
   if(!window.supabase||!window.supabase.createClient){mode='offline';render();return}
-  db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}});
-  db.auth.onAuthStateChange((ev,s)=>{if(s&&(!session||s.user.id!==session.user.id)){session=s;setTimeout(loadAll)}else if(!s&&session){session=null;S.company={};S.roles={};S.cands={};if(live){db.removeChannel(live);live=null}mode='login';render()}});
-  const {data}=await db.auth.getSession();
-  if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
-  if(data.session){if(!session){session=data.session;loadAll()}}else{mode='login';render()}}
+  db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  loadAll()}
 async function loadAll(){mode='wait';render();const timer=setTimeout(()=>{if(mode==='wait'){mode='slow';render()}},10000);
-  try{const email=String(session.user.email||'').toLowerCase();
-    const team=ok_(await db.from('tp_team').select('email').eq('email',email));if(!team.data.length){clearTimeout(timer);mode='noteam';render();return}
-    const [c,r,k]=await Promise.all([db.from('tp_company').select('id,data'),db.from('tp_roles').select('id,data'),db.from('tp_candidates').select('id,data')].map(p=>p.then(ok_)));
+  try{const [c,r,k]=await Promise.all([db.from('tp_company').select('id,data'),db.from('tp_roles').select('id,data'),db.from('tp_candidates').select('id,data')].map(p=>p.then(ok_)));
     S.company=c.data[0]?c.data[0].data:{};S.roles={};r.data.forEach(x=>S.roles[x.id]=x.data);S.cands={};k.data.forEach(x=>S.cands[x.id]=x.data);
     clearTimeout(timer);mode='shared';render();subscribe()}
   catch(e){clearTimeout(timer);mode='error';ui.err=String(e&&e.message||e);render()}}
 function subscribe(){if(live)return;const apply=(kind,p)=>{if(p.eventType==='DELETE'){if(kind==='company')S.company={};else delete S[kind][p.old.id]}else{if(kind==='company')S.company=p.new.data;else S[kind][p.new.id]=p.new.data}scheduleRender()};
   live=db.channel('talent-pool');Object.entries(TBL).forEach(([kind,t])=>live.on('postgres_changes',{event:'*',schema:'public',table:t},p=>apply(kind,p)));live.subscribe()}
 function goLocal(){db=null;mode='local';if(!lsLoad())loadSample();render()}
-const ACCESS_HTML=()=>mode==='login'?`<div style="max-width:440px;margin:8vh auto 0"><h1>Sign in</h1><p class="sub">The talent pool is shared with your talent team. Enter your work email and we'll send a sign-in link.</p>
-  <form id="loginform" class="panel" style="display:grid;gap:12px"><div><label for="lg-email">Work email</label><input type="email" id="lg-email" name="email" required autocomplete="email"></div><button class="btn p" type="submit" ${ui.sent?'disabled':''}>${ui.sent?'Link sent':'Email me a sign-in link'}</button>${ui.sent?`<p class="sm" style="margin:0">Check ${esc(ui.sent)} and open the link in this browser.</p>`:''}</form><p class="note">Only addresses on the team list can see candidate data.</p></div>`
-  :mode==='noteam'?`<div style="max-width:520px;margin:8vh auto 0"><h1>Not on the team list</h1><p class="sub">You're signed in as ${esc(session&&session.user.email)}, but this address hasn't been added to the talent team yet. Ask an admin to add it to the tp_team table in Supabase.</p><button class="btn" data-act="signout">Sign out</button></div>`
-  :mode==='offline'?`<h1>Can't reach the database</h1><p class="sub">The Supabase library didn't load. Check your connection and reload the page.</p>`
-  :mode==='error'?`<h1>Couldn't load the talent pool</h1><p class="sub">${esc(ui.err||'Unknown error')}</p><button class="btn" data-act="signout">Sign out</button>`:'';
+const ACCESS_HTML=()=>mode==='offline'?`<h1>Can't reach the database</h1><p class="sub">The Supabase library didn't load. Check your connection and reload the page.</p>`
+  :mode==='error'?`<h1>Couldn't load the talent pool</h1><p class="sub">${esc(ui.err||'Unknown error')}</p><button class="btn" onclick="location.reload()">Try again</button>`:'';
 boot();
 }
 </script>
