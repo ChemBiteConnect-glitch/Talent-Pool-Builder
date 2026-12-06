@@ -67,3 +67,23 @@ do $$ begin
   begin alter publication supabase_realtime add table public.tp_roles; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.tp_candidates; exception when duplicate_object then null; end;
 end $$;
+
+-- Resume files: private bucket "resumes", one folder per candidate id.
+-- The app opens files through short-lived signed links. OPEN ACCESS like the tables above (no sign-in).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('resumes', 'resumes', false, 10485760, array[
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+  'text/plain'
+])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists tp_resumes_read on storage.objects;
+create policy tp_resumes_read on storage.objects for select to anon, authenticated using (bucket_id = 'resumes');
+drop policy if exists tp_resumes_insert on storage.objects;
+create policy tp_resumes_insert on storage.objects for insert to anon, authenticated with check (bucket_id = 'resumes');
+drop policy if exists tp_resumes_update on storage.objects;
+create policy tp_resumes_update on storage.objects for update to anon, authenticated using (bucket_id = 'resumes') with check (bucket_id = 'resumes');
+drop policy if exists tp_resumes_delete on storage.objects;
+create policy tp_resumes_delete on storage.objects for delete to anon, authenticated using (bucket_id = 'resumes');
