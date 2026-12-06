@@ -29,6 +29,17 @@ The Supabase connection is in [`config.js`](config.js). To point the app at a di
 
 The publishable key in `index.html` is meant to be public. Never put the secret key or an access token in this repository.
 
+## AI (optional helpers)
+
+The buttons marked AI call the Supabase Edge Function [`supabase/functions/ai`](supabase/functions/ai/index.ts). It forwards requests to OpenRouter (model `google/gemini-3.8-flash`, which you can change with the `AI_MODEL` secret).
+
+- The OpenRouter key is stored only as the Supabase secret `OPENROUTER_API_KEY`. It is never in this repository or the page.
+- The function only answers requests from this app's GitHub Pages and Vercel addresses.
+- Matching scores never depend on AI: they are always the explainable rule-based score. AI only helps read JDs and resumes, explain matches and draft messages, and you review everything before it is saved or sent.
+- To turn AI off, set `AI: false` in `config.js`.
+
+To redeploy the function: `supabase functions deploy ai --no-verify-jwt`, then `supabase secrets set OPENROUTER_API_KEY=...`.
+
 ## Data model
 
 Each record is a JSON document in a `data` column. Generated columns (`name`, `title`, `status`, `email`, …) and the `tp_applications` view make the data easy to query in SQL.
